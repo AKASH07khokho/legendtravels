@@ -169,7 +169,7 @@ export default function HomePage() {
 
                 <div className="relative rounded-[1.75rem] overflow-hidden border-2 border-gold-400/70 bg-white shadow-2xl">
                   <img
-                    src="/images/legend-main.jpg"
+                    src={`${import.meta.env.BASE_URL}images/legend-main.jpg`}
                     alt="LEGEND TRAVELS Official Tourist Vehicle"
                     className="w-full h-auto aspect-square object-cover object-center block"
                   />

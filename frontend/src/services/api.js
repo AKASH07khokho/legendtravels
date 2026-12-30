@@ -122,8 +122,9 @@ export const api = {
 };
 
 export function resolveImageUrl(path) {
-  if (!path) return '/images/hero-bus.png';
+  const base = import.meta.env.BASE_URL || '/';
+  if (!path) return `${base}images/legend-main.jpg`;
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   if (path.startsWith('/api/')) return `${API_BASE}${path}`;
-  return path;
+  return `${base}${path.replace(/^\/+/, '')}`;
 }
