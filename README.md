@@ -1,7 +1,8 @@
 # LEGEND TRAVELS — Full Stack Tourist Vehicle Rental & Booking Platform
 
 **Cuddalore, Tamil Nadu, India** | Contact / WhatsApp: **6380997002**  
-*"Your Journey, Our Responsibility."*
+*"Your Journey, Our Responsibility."*  
+**Live Website (Frontend)**: https://akash07khokho.github.io/legendtravels/
 
 A complete production-ready tourist van, tempo traveller, mini bus, and tourist bus rental ecosystem featuring:
 
