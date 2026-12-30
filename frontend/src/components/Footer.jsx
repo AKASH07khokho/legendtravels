@@ -22,6 +22,7 @@ export default function Footer() {
               <li><Link to="/vehicles" className="hover:text-gold-400 transition">Our Fleet</Link></li>
               <li><Link to="/calculator" className="hover:text-gold-400 transition">Distance &amp; Fare Calculator</Link></li>
               <li><Link to="/destinations" className="hover:text-gold-400 transition">Popular Destinations</Link></li>
+              <li><Link to="/contact" className="hover:text-gold-400 transition">Contact Us</Link></li>
               <li><Link to="/book" className="hover:text-gold-400 transition">Online Booking</Link></li>
             </ul>
           </div>

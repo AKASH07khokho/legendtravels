@@ -5,6 +5,7 @@ from models import db
 from routes.admin import admin_bp
 from routes.auth import auth_bp
 from routes.bookings import bookings_bp
+from routes.contact import contact_bp
 from routes.destinations import destinations_bp
 from routes.distance import distance_bp
 from routes.pricing import pricing_bp
@@ -28,6 +29,7 @@ def create_app() -> Flask:
     app.register_blueprint(auth_bp)
     app.register_blueprint(vehicles_bp)
     app.register_blueprint(bookings_bp)
+    app.register_blueprint(contact_bp)
     app.register_blueprint(distance_bp)
     app.register_blueprint(destinations_bp)
     app.register_blueprint(pricing_bp)

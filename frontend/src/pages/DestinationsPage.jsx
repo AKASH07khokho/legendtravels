@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Calculator, MapPin, Search } from 'lucide-react';
-import { api, resolveImageUrl } from '../services/api';
+import SmartImage from '../components/SmartImage';
+import { api } from '../services/api';
+import { getDestinationImage } from '../services/travelImages';
 
 export default function DestinationsPage() {
   const navigate = useNavigate();
@@ -65,9 +67,9 @@ export default function DestinationsPage() {
             className="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition flex flex-col"
           >
             <div className="relative h-48 overflow-hidden bg-navy-950">
-              <img
-                src={resolveImageUrl(d.image)}
-                alt={d.destination_name}
+              <SmartImage
+                src={getDestinationImage(d.destination_name)}
+                alt={`${d.destination_name} destination`}
                 className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/20 to-transparent" />

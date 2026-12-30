@@ -17,6 +17,7 @@ def dashboard_stats():
     confirmed_bookings = Booking.query.filter_by(booking_status="confirmed").count()
     completed_journeys = Booking.query.filter_by(booking_status="completed").count()
     rejected_bookings = Booking.query.filter_by(booking_status="rejected").count()
+    cancelled_bookings = Booking.query.filter_by(booking_status="cancelled").count()
 
     estimated_revenue = (
         db.session.query(
@@ -55,6 +56,7 @@ def dashboard_stats():
             "confirmed_bookings": confirmed_bookings,
             "completed_journeys": completed_journeys,
             "rejected_bookings": rejected_bookings,
+            "cancelled_bookings": cancelled_bookings,
             "estimated_revenue": round(float(estimated_revenue), 2),
             "confirmed_revenue": round(float(confirmed_revenue), 2),
         },

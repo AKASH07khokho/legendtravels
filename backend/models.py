@@ -195,3 +195,28 @@ class Destination(db.Model):
             "image": self.image or "/images/hero-bus.png",
             "is_popular": bool(self.is_popular),
         }
+
+
+class ContactMessage(db.Model):
+    __tablename__ = "contact_messages"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(20), nullable=False, index=True)
+    email = db.Column(db.String(150), nullable=True)
+    subject = db.Column(db.String(200), nullable=True, default="General Enquiry")
+    message = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(30), nullable=False, default="new")
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "phone": self.phone,
+            "email": self.email or "",
+            "subject": self.subject or "General Enquiry",
+            "message": self.message,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }

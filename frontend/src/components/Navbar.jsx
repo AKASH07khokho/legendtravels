@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/vehicles', label: 'Fleet' },
   { to: '/calculator', label: 'Fare Calculator' },
   { to: '/destinations', label: 'Destinations' },
+  { to: '/contact', label: 'Contact' },
   { to: '/book', label: 'Book Now' },
 ];
 

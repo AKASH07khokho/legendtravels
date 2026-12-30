@@ -187,10 +187,16 @@ def my_bookings():
 def list_all_bookings():
     status = request.args.get("status", "").strip().lower()
     search = request.args.get("q", "").strip()
+    date_from = request.args.get("date_from", "").strip()
+    date_to = request.args.get("date_to", "").strip()
 
     query = Booking.query
     if status and status != "all":
         query = query.filter(Booking.booking_status == status)
+    if date_from:
+        query = query.filter(Booking.travel_date >= date_from)
+    if date_to:
+        query = query.filter(Booking.travel_date <= date_to)
     if search:
         like = f"%{search}%"
         query = query.filter(

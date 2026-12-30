@@ -119,6 +119,13 @@ export const api = {
   // Admin pricing
   updatePricing: (payload) =>
     request('/api/pricing', { method: 'PUT', body: JSON.stringify(payload) }, 'admin'),
+
+  // Contact enquiries
+  submitContact: (payload) =>
+    request('/api/contact', { method: 'POST', body: JSON.stringify(payload) }),
+  getAdminMessages: () => request('/api/contact', {}, 'admin'),
+  updateContactMessage: (id, payload) =>
+    request(`/api/contact/${id}`, { method: 'PUT', body: JSON.stringify(payload) }, 'admin'),
 };
 
 export function resolveImageUrl(path) {

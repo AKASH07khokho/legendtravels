@@ -60,9 +60,12 @@ export default function AdminPage() {
   const [stats, setStats] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [vehicles, setVehicles] = useState([]);
+  const [messages, setMessages] = useState([]);
   const [pricing, setPricing] = useState(null);
   const [bookingFilter, setBookingFilter] = useState('all');
   const [bookingSearch, setBookingSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [toast, setToast] = useState('');
 
   // Modals
@@ -87,16 +90,23 @@ export default function AdminPage() {
 
   const loadAll = async () => {
     try {
-      const [dash, vRes, bRes, pRes] = await Promise.all([
+      const [dash, vRes, bRes, pRes, mRes] = await Promise.all([
         api.getAdminDashboard(),
         api.getVehicles(),
-        api.getAdminBookings({ status: bookingFilter, q: bookingSearch }),
+        api.getAdminBookings({
+          status: bookingFilter,
+          q: bookingSearch,
+          ...(dateFrom ? { date_from: dateFrom } : {}),
+          ...(dateTo ? { date_to: dateTo } : {}),
+        }),
         api.getPricing(),
+        api.getAdminMessages().catch(() => ({ messages: [] })),
       ]);
       setStats(dash.stats);
       setVehicles(vRes.vehicles || []);
       setBookings(bRes.bookings || []);
       setPricing(pRes.pricing);
+      setMessages(mRes.messages || []);
     } catch (err) {
       showToast(err.message);
     }
@@ -314,6 +324,7 @@ export default function AdminPage() {
           { id: 'overview', label: 'Overview', icon: LayoutDashboard },
           { id: 'bookings', label: 'Bookings', icon: ClipboardList },
           { id: 'vehicles', label: 'Vehicles', icon: Bus },
+          { id: 'messages', label: `Messages (${messages.length})`, icon: Users },
           { id: 'pricing', label: 'Pricing Settings', icon: Settings },
         ].map((t) => (
           <button
@@ -432,7 +443,21 @@ export default function AdminPage() {
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                title="From travel date"
+              />
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"
+                title="To travel date"
+              />
               <input
                 type="text"
                 placeholder="Search ref, name, phone..."
@@ -445,7 +470,7 @@ export default function AdminPage() {
                 onClick={loadAll}
                 className="px-3 py-1.5 rounded-lg bg-navy-900 text-gold-400 text-xs font-bold"
               >
-                Search
+                Filter
               </button>
             </div>
           </div>
@@ -568,6 +593,33 @@ export default function AdminPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* CONTACT MESSAGES */}
+      {activeTab === 'messages' && (
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <h2 className="font-bold text-lg text-navy-900">Customer Contact Enquiries</h2>
+          {messages.length === 0 ? (
+            <p className="text-sm text-slate-500 py-8 text-center">No contact messages yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {messages.map((m) => (
+                <div key={m.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-navy-900">
+                      {m.name} <span className="font-normal text-slate-500">• {m.phone}</span>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-gold-100 text-navy-900">
+                      {m.subject}
+                    </span>
+                  </div>
+                  <p className="text-slate-700 text-xs sm:text-sm">{m.message}</p>
+                  {m.email && <div className="text-xs text-slate-500">{m.email}</div>}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

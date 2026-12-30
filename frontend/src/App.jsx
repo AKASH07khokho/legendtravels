@@ -8,6 +8,7 @@ import VehiclesPage from './pages/VehiclesPage';
 import CalculatorPage from './pages/CalculatorPage';
 import DestinationsPage from './pages/DestinationsPage';
 import BookingPage from './pages/BookingPage';
+import ContactPage from './pages/ContactPage';
 import AccountPage from './pages/AccountPage';
 import AdminPage from './pages/AdminPage';
 
@@ -23,6 +24,7 @@ export default function App() {
               <Route path="/vehicles" element={<VehiclesPage />} />
               <Route path="/calculator" element={<CalculatorPage />} />
               <Route path="/destinations" element={<DestinationsPage />} />
+              <Route path="/contact" element={<ContactPage />} />
               <Route path="/book" element={<BookingPage />} />
               <Route path="/account" element={<AccountPage />} />
               <Route path="/admin" element={<AdminPage />} />

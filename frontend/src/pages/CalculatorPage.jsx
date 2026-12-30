@@ -41,6 +41,8 @@ export default function CalculatorPage() {
   const [destCoords, setDestCoords] = useState(null);
   const [tripType, setTripType] = useState('one_way');
   const [travelDate, setTravelDate] = useState('');
+  const [returnDate, setReturnDate] = useState('');
+  const [passengers, setPassengers] = useState(12);
   const [vehicleId, setVehicleId] = useState(searchParams.get('vehicle_id') || '');
 
   const [loading, setLoading] = useState(false);
@@ -105,6 +107,8 @@ export default function CalculatorPage() {
       destination,
       trip_type: tripType,
       ...(travelDate ? { travel_date: travelDate } : {}),
+      ...(returnDate ? { return_date: returnDate } : {}),
+      ...(passengers ? { passengers: String(passengers) } : {}),
       ...(selectedVehicle
         ? { vehicle_id: String(selectedVehicle.id), vehicle_type: selectedVehicle.vehicle_type }
         : {}),
@@ -215,6 +219,32 @@ export default function CalculatorPage() {
               </div>
 
               <div>
+                <label className="block text-sm font-semibold text-navy-900 mb-1.5">
+                  Return Date (optional)
+                </label>
+                <input
+                  type="date"
+                  value={returnDate}
+                  onChange={(e) => setReturnDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-gold-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-navy-900 mb-1.5">
+                  Number of Passengers
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={passengers}
+                  onChange={(e) => setPassengers(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-gold-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
                 <label className="block text-sm font-semibold text-navy-900 mb-1.5">
                   Vehicle Type
                 </label>
