@@ -16,6 +16,8 @@ import {
   Sparkles,
   Star,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import ContactSection from '../components/ContactSection';
 import Reveal from '../components/Reveal';
@@ -102,6 +104,7 @@ export default function HomePage() {
   const [defaultRate, setDefaultRate] = useState(16);
   const [quickPickup, setQuickPickup] = useState('Cuddalore');
   const [quickDest, setQuickDest] = useState('');
+  const [videoMuted, setVideoMuted] = useState(true);
 
   useEffect(() => {
     api.getVehicles().then((res) => setVehicles(res.vehicles || [])).catch(() => {});
@@ -134,21 +137,41 @@ export default function HomePage() {
 
   return (
     <div className="bg-slate-50 overflow-hidden">
-      {/* 1 & 2. FULL-SCREEN SCENIC HIGHWAY HERO */}
-      <section className="relative min-h-[88vh] flex items-center bg-navy-950 text-white overflow-hidden">
-        <SmartImage
-          src={HERO_SCENIC_BG}
-          alt="Premium tourist bus travelling on a scenic highway"
-          loading="eager"
-          className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
+      {/* 1 & 2. FULL-SCREEN BACKGROUND VIDEO HERO */}
+      <section className="relative min-h-[90vh] flex items-center bg-navy-950 text-white overflow-hidden">
+        <video
+          src={`${import.meta.env.BASE_URL}videos/hero-bg.mp4`}
+          poster={HERO_SCENIC_BG}
+          autoPlay
+          loop
+          muted={videoMuted}
+          playsInline
+          preload="auto"
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(105deg, rgba(6,19,37,0.92) 0%, rgba(11,31,58,0.80) 48%, rgba(6,19,37,0.52) 100%)',
+              'linear-gradient(105deg, rgba(6,19,37,0.82) 0%, rgba(11,31,58,0.58) 48%, rgba(6,19,37,0.30) 100%)',
           }}
         />
+        <button
+          type="button"
+          onClick={() => setVideoMuted((m) => !m)}
+          aria-label={videoMuted ? 'Unmute background video' : 'Mute background video'}
+          className="absolute bottom-5 right-5 z-20 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-navy-950/75 hover:bg-navy-900 border border-gold-400/40 text-gold-300 text-xs font-bold backdrop-blur-md shadow-lg transition"
+        >
+          {videoMuted ? (
+            <>
+              <VolumeX className="w-4 h-4" /> Sound Off
+            </>
+          ) : (
+            <>
+              <Volume2 className="w-4 h-4" /> Sound On
+            </>
+          )}
+        </button>
         <div className="absolute -bottom-28 left-10 w-80 h-80 rounded-full bg-gold-500/20 blur-3xl animate-glow-pulse pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 w-full">
