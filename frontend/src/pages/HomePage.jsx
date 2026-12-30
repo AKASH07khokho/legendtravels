@@ -137,7 +137,7 @@ export default function HomePage() {
 
   return (
     <div className="bg-slate-50 overflow-hidden">
-      {/* 1 & 2. FULL-SCREEN BACKGROUND VIDEO HERO */}
+      {/* 1 & 2. FULL-SCREEN CRYSTAL-CLEAR BACKGROUND VIDEO HERO */}
       <section className="relative min-h-[90vh] flex items-center bg-navy-950 text-white overflow-hidden">
         <video
           src={`${import.meta.env.BASE_URL}videos/hero-bg.mp4`}
@@ -148,12 +148,19 @@ export default function HomePage() {
           playsInline
           preload="auto"
           className="absolute inset-0 w-full h-full object-cover object-center"
+          style={{
+            transform: 'translateZ(0)',
+            backfaceVisibility: 'hidden',
+            willChange: 'transform',
+            filter: 'contrast(1.04) saturate(1.06)',
+          }}
         />
+        {/* Clean subtle left-side readability gradient only — keeps the video sharp & unblurred */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(105deg, rgba(6,19,37,0.82) 0%, rgba(11,31,58,0.58) 48%, rgba(6,19,37,0.30) 100%)',
+              'linear-gradient(90deg, rgba(6,19,37,0.68) 0%, rgba(6,19,37,0.28) 48%, rgba(6,19,37,0.0) 80%)',
           }}
         />
         <button
@@ -172,7 +179,6 @@ export default function HomePage() {
             </>
           )}
         </button>
-        <div className="absolute -bottom-28 left-10 w-80 h-80 rounded-full bg-gold-500/20 blur-3xl animate-glow-pulse pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 w-full">
           <div className="max-w-3xl space-y-6">
