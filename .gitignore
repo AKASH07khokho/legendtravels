@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+mobile/node_modules/
+
+# Production builds
+dist/
+frontend/dist/
+build/
+.expo/
+.expo-shared/
+
+# Python cache & virtual envs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment secrets
+.env
+.env.local
+*.env
+!.env.example
+
+# SQLite database (auto-created & seeded on backend startup; protects customer data)
+backend/database/*.db
+backend/database/*.db-journal
+backend/database/*.db-wal
+
+# User-uploaded images
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

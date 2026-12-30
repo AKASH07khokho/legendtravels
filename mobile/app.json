@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "LEGEND TRAVELS",
+    "slug": "legend-travels-cuddalore",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/hero-bus.jpg",
+    "scheme": "legendtravels",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/hero-bus.jpg",
+      "resizeMode": "cover",
+      "backgroundColor": "#0B1F3A"
+    },
+    "android": {
+      "package": "in.legendtravels.cuddalore",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/hero-bus.jpg",
+        "backgroundColor": "#0B1F3A"
+      }
+    },
+    "plugins": ["expo-router"]
+  }
+}
