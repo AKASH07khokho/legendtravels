@@ -1,27 +1,19 @@
-import { Bus } from 'lucide-react';
-import { useLanguage } from '../context/LanguageContext';
-
 export default function BrandLogo({ light = true, compact = false }) {
-  const { t } = useLanguage();
+  const logoSrc = `${import.meta.env.BASE_URL || '/'}images/legend-logo.png`;
+
   return (
     <div className="flex items-center gap-2.5 select-none">
-      <div className="w-10 h-10 rounded-xl citrus-shimmer flex items-center justify-center shadow-lg shrink-0">
-        <Bus className="w-5 h-5 text-navy-950 stroke-[2.5]" />
-      </div>
-      <div className="leading-tight">
-        <div
-          className={`font-display font-bold tracking-wide ${
-            compact ? 'text-base' : 'text-lg sm:text-xl'
-          } ${light ? 'text-cream-50' : 'text-navy-900'}`}
-        >
-          {t('brand')}
-        </div>
-        {!compact && (
-          <div className={`text-[10px] tracking-[0.18em] uppercase font-semibold ${light ? 'text-gold-400/90' : 'text-navy-700'}`}>
-            {t('location')}
-          </div>
-        )}
-      </div>
+      <img
+        src={logoSrc}
+        alt="LEGEND — King of the Travels"
+        className={`w-auto object-contain shrink-0 transition-transform duration-300 hover:scale-[1.03] ${
+          compact ? 'h-9 sm:h-10' : 'h-10 sm:h-12'
+        } ${
+          light
+            ? 'drop-shadow-[0_1px_6px_rgba(255,255,255,0.22)]'
+            : ''
+        }`}
+      />
     </div>
   );
 }
