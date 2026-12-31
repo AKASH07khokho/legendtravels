@@ -1,10 +1,12 @@
+import os
 from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from config import Config
-from models import db
+from models import BusinessProfile, PrivacySetting, VehicleCategory, db
 from routes.admin import admin_bp
 from routes.auth import auth_bp
 from routes.bookings import bookings_bp
+from routes.categories import categories_bp
 from routes.contact import contact_bp
 from routes.destinations import destinations_bp
 from routes.distance import distance_bp
@@ -13,20 +15,22 @@ from routes.vehicles import vehicles_bp
 from seed import seed_database
 
 
-def create_app() -> Flask:
+def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config.from_object(Config)
+    if test_config:
+        app.config.update(test_config)
 
     CORS(
         app,
-        resources={r"/api/*": {"origins": Config.CORS_ORIGINS}},
+        resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}},
         supports_credentials=True,
     )
 
     db.init_app(app)
 
-    # Register blueprints
     app.register_blueprint(auth_bp)
+    app.register_blueprint(categories_bp)
     app.register_blueprint(vehicles_bp)
     app.register_blueprint(bookings_bp)
     app.register_blueprint(contact_bp)
@@ -37,25 +41,38 @@ def create_app() -> Flask:
 
     @app.route("/api/health", methods=["GET"])
     def health():
+        prof = BusinessProfile.query.first()
         return jsonify({
             "success": True,
-            "service": "LEGEND TRAVELS API",
-            "location": Config.BUSINESS_LOCATION,
-            "contact": Config.BUSINESS_PHONE,
-            "maps_provider": "google_maps_routes" if Config.GOOGLE_MAPS_API_KEY else "osrm_openstreetmap",
+            "service": "LEGEND TRAVELS API v2",
+            "location": prof.service_area if prof else Config.DEFAULT_LOCATION,
+            "contact": prof.phone if prof else Config.DEFAULT_PHONE,
+            "routing_provider": app.config["ROUTING_PROVIDER"],
+            "google_maps_configured": bool(app.config["GOOGLE_MAPS_API_KEY"]),
+            "db_dialect": db.engine.dialect.name,
         })
 
     @app.route("/api/business", methods=["GET"])
     def business_info():
+        prof = BusinessProfile.query.first()
+        priv = PrivacySetting.query.first()
+        active_cats = VehicleCategory.query.filter_by(is_active=True).all()
+        rates = [float(c.rate_per_km) for c in active_cats if c.rate_per_km]
         return jsonify({
             "success": True,
-            "business": {
-                "name": Config.BUSINESS_NAME,
-                "location": Config.BUSINESS_LOCATION,
-                "phone": Config.BUSINESS_PHONE,
-                "whatsapp": Config.BUSINESS_WHATSAPP,
-                "tagline": "Your Journey, Our Responsibility.",
-                "subtitle": "Reliable Tourist Van and Bus Rental Services for Your Memorable Journeys.",
+            "business": prof.to_dict() if prof else {
+                "name": Config.DEFAULT_BUSINESS_NAME,
+                "tagline": Config.DEFAULT_TAGLINE,
+                "service_area": Config.DEFAULT_LOCATION,
+                "default_pickup": Config.DEFAULT_PICKUP,
+                "phone": Config.DEFAULT_PHONE,
+                "whatsapp": Config.DEFAULT_WHATSAPP,
+            },
+            "privacy": priv.to_dict() if priv else None,
+            "fleet_rate_summary": {
+                "min_rate_per_km": min(rates) if rates else None,
+                "max_rate_per_km": max(rates) if rates else None,
+                "active_category_count": len(active_cats),
             },
         })
 
@@ -78,12 +95,16 @@ def create_app() -> Flask:
 
     with app.app_context():
         db.create_all()
-        seed_database()
+        if not app.config.get("SKIP_SEED") and os.getenv("SKIP_SEED") != "1":
+            seed_database()
 
     return app
 
 
-app = create_app()
-
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app = create_app()
+    app.run(host="0.0.0.0", port=5000, debug=False)
+elif os.getenv("SKIP_SEED") != "1":
+    app = create_app()
+else:
+    app = None

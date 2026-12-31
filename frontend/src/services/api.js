@@ -49,6 +49,9 @@ export const api = {
   health: () => request('/api/health'),
   getBusiness: () => request('/api/business'),
   getPricing: () => request('/api/pricing'),
+  getCategories: (includeInactive = false) =>
+    request(`/api/categories${includeInactive ? '?include_inactive=true' : ''}`),
+  getCategory: (id) => request(`/api/categories/${encodeURIComponent(id)}`),
   getVehicles: (params = {}) => {
     const qs = new URLSearchParams(params).toString();
     return request(`/api/vehicles${qs ? `?${qs}` : ''}`);
@@ -65,16 +68,28 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  estimateManualDistance: (payload) =>
+    request('/api/distance/estimate-manual', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   // Bookings (public + customer)
-  createBooking: (payload, useCustomerToken = false) =>
+  createBooking: (payload, useCustomerToken = false, idempotencyKey = null) =>
     request(
       '/api/bookings',
       {
         method: 'POST',
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {},
         body: JSON.stringify(payload),
       },
       useCustomerToken ? 'customer' : null
+    ),
+  requestCancellation: (bookingId, reason) =>
+    request(
+      `/api/bookings/${bookingId}/request-cancellation`,
+      { method: 'POST', body: JSON.stringify({ reason }) },
+      'customer'
     ),
   trackBooking: (ref) => request(`/api/bookings/track/${encodeURIComponent(ref)}`),
 
@@ -119,6 +134,21 @@ export const api = {
   // Admin pricing
   updatePricing: (payload) =>
     request('/api/pricing', { method: 'PUT', body: JSON.stringify(payload) }, 'admin'),
+
+  // Admin categories, blackouts, audit, privacy
+  updateCategory: (id, payload) =>
+    request(`/api/categories/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) }, 'admin'),
+  getAuditLogs: (limit = 50) => request(`/api/admin/audit-logs?limit=${limit}`, {}, 'admin'),
+  getBlackouts: () => request('/api/admin/blackouts', {}, 'admin'),
+  createBlackout: (payload) =>
+    request('/api/admin/blackouts', { method: 'POST', body: JSON.stringify(payload) }, 'admin'),
+  deleteBlackout: (id) =>
+    request(`/api/admin/blackouts/${id}`, { method: 'DELETE' }, 'admin'),
+  updateBusinessProfile: (payload) =>
+    request('/api/admin/business-profile', { method: 'PUT', body: JSON.stringify(payload) }, 'admin'),
+  getPrivacySettings: () => request('/api/admin/privacy-settings', {}, 'admin'),
+  updatePrivacySettings: (payload) =>
+    request('/api/admin/privacy-settings', { method: 'PUT', body: JSON.stringify(payload) }, 'admin'),
 
   // Contact enquiries
   submitContact: (payload) =>

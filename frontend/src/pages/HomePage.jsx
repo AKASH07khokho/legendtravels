@@ -2,35 +2,22 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Award,
   Calculator,
   CalendarCheck,
-  CheckCircle2,
-  Clock,
   MapPin,
   MessageCircle,
-  Navigation,
   Phone,
-  Quote,
+  Search,
   ShieldCheck,
-  Sparkles,
-  Star,
   Users,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import ContactSection from '../components/ContactSection';
-import Reveal from '../components/Reveal';
-import SmartImage from '../components/SmartImage';
-import { api, resolveImageUrl } from '../services/api';
-import {
-  HERO_SCENIC_BG,
-  SERVICES_SCENIC_BG,
-  getDestinationImage,
-} from '../services/travelImages';
-import { BUSINESS_PHONE, buildWhatsAppUrl, formatINR } from '../services/whatsapp';
+import IllustratedVan from '../components/IllustratedVan';
+import { useLanguage } from '../context/LanguageContext';
+import { api } from '../services/api';
+import { BUSINESS_PHONE, buildWhatsAppUrl } from '../services/whatsapp';
 
-const MARQUEE_ROUTES = [
+const ROUTE_SHORTCUTS = [
   'Chennai',
   'Pondicherry',
   'Tirupati',
@@ -43,642 +30,371 @@ const MARQUEE_ROUTES = [
   'Kerala',
 ];
 
-const FEATURED_FALLBACK_FLEET = [
-  {
-    id: 'fallback-12',
-    vehicle_name: '12-Seater Tourist Van',
-    vehicle_type: '12 Seater Tourist Van',
-    seating_capacity: 12,
-    ac_type: 'AC',
-    rate_per_km: 16,
-    availability: 'Available',
-    description:
-      'Ideal for small family pilgrimages, Pondicherry coastal outings, airport drops, and weekend getaways from Cuddalore.',
-  },
-  {
-    id: 'fallback-17',
-    vehicle_name: '17-Seater Tourist Van',
-    vehicle_type: '17 Seater Tempo Traveller',
-    seating_capacity: 17,
-    ac_type: 'AC',
-    rate_per_km: 16,
-    availability: 'Available',
-    description:
-      'Our most requested vehicle for Sabarimala, Tirupati, Rameswaram, and hill-station group tours.',
-  },
-  {
-    id: 'fallback-21',
-    vehicle_name: '21-Seater Mini Bus',
-    vehicle_type: '21 Seater Tempo Traveller',
-    seating_capacity: 21,
-    ac_type: 'AC',
-    rate_per_km: 16,
-    availability: 'Available',
-    description:
-      'Spacious executive seating built for wedding guests, extended family trips, and South India temple circuits.',
-  },
-];
-
-const TESTIMONIALS = [
-  {
-    name: 'Karthikeyan R.',
-    route: 'Cuddalore → Sabarimala',
-    text: 'Booked a 17-seater Tempo Traveller for our Ayyappa pilgrimage. Clean vehicle, punctual pickup, and the driver handled the hill roads smoothly.',
-  },
-  {
-    name: 'Priya Dharshini S.',
-    route: 'Cuddalore → Kodaikanal',
-    text: 'Transparent ₹16/km pricing with zero hidden surprises. Our whole family enjoyed a safe and comfortable three-day hill-station tour.',
-  },
-  {
-    name: 'Senthil M.',
-    route: 'Cuddalore → Tirupati',
-    text: 'On-time departure and very polite driver. Booking through WhatsApp and tracking the estimate online was super easy.',
-  },
-];
-
 export default function HomePage() {
   const navigate = useNavigate();
-  const [vehicles, setVehicles] = useState([]);
-  const [destinations, setDestinations] = useState([]);
-  const [defaultRate, setDefaultRate] = useState(16);
+  const { lang, t } = useLanguage();
+
+  const [business, setBusiness] = useState({
+    name: 'LEGEND TRAVELS',
+    phone: BUSINESS_PHONE,
+    default_pickup: 'Cuddalore',
+    service_area: 'Cuddalore, Tamil Nadu, India',
+  });
+  const [categories, setCategories] = useState([]);
+  const [loadingFleet, setLoadingFleet] = useState(true);
+  const [rateSummary, setRateSummary] = useState(null);
   const [quickPickup, setQuickPickup] = useState('Cuddalore');
   const [quickDest, setQuickDest] = useState('');
-  const [videoMuted, setVideoMuted] = useState(true);
+  const [quickCategory, setQuickCategory] = useState('mini21');
+  const [trackRef, setTrackRef] = useState('');
 
   useEffect(() => {
-    api.getVehicles().then((res) => setVehicles(res.vehicles || [])).catch(() => {});
-    api.getDestinations(true).then((res) => setDestinations(res.destinations || [])).catch(() => {});
     api
-      .getPricing()
-      .then((res) => setDefaultRate(res.pricing?.default_rate_per_km || 16))
+      .getBusiness()
+      .then((res) => {
+        if (res.business) {
+          setBusiness(res.business);
+          setQuickPickup(res.business.default_pickup || 'Cuddalore');
+        }
+        setRateSummary(res.fleet_rate_summary || null);
+      })
       .catch(() => {});
+
+    api
+      .getCategories()
+      .then((res) => setCategories(res.categories || []))
+      .catch(() => setCategories([]))
+      .finally(() => setLoadingFleet(false));
   }, []);
-
-  const displayedFleet = vehicles.length > 0 ? vehicles.slice(0, 3) : FEATURED_FALLBACK_FLEET;
-
-  const displayedDestinations =
-    destinations.length > 0
-      ? destinations.slice(0, 10)
-      : MARQUEE_ROUTES.map((name, idx) => ({
-          id: idx + 1,
-          destination_name: name,
-          state: name === 'Sabarimala' || name === 'Kerala' ? 'Kerala' : name === 'Tirupati' ? 'Andhra Pradesh' : name === 'Bangalore' ? 'Karnataka' : name === 'Pondicherry' ? 'Puducherry' : 'Tamil Nadu',
-        }));
 
   const handleQuickCalc = (e) => {
     e.preventDefault();
     const qs = new URLSearchParams({
-      pickup: quickPickup || 'Cuddalore',
+      pickup: quickPickup || business.default_pickup || 'Cuddalore',
       destination: quickDest || 'Sabarimala',
+      category_id: quickCategory,
     }).toString();
     navigate(`/calculator?${qs}`);
   };
 
+  const handleQuickTrack = (e) => {
+    e.preventDefault();
+    if (!trackRef.trim()) return;
+    navigate(`/book?tab=track&ref=${encodeURIComponent(trackRef.trim().toUpperCase())}`);
+  };
+
   return (
-    <div className="bg-slate-50 overflow-hidden">
-      {/* 1 & 2. FULL-SCREEN CRYSTAL-CLEAR BACKGROUND VIDEO HERO */}
-      <section className="relative min-h-[90vh] flex items-center bg-navy-950 text-white overflow-hidden">
-        <video
-          src={`${import.meta.env.BASE_URL}videos/hero-bg.mp4`}
-          poster={HERO_SCENIC_BG}
-          autoPlay
-          loop
-          muted={videoMuted}
-          playsInline
-          preload="auto"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          style={{
-            transform: 'translateZ(0)',
-            backfaceVisibility: 'hidden',
-            willChange: 'transform',
-            filter: 'contrast(1.04) saturate(1.06)',
-          }}
-        />
-        {/* Clean subtle left-side readability gradient only — keeps the video sharp & unblurred */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(90deg, rgba(6,19,37,0.68) 0%, rgba(6,19,37,0.28) 48%, rgba(6,19,37,0.0) 80%)',
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => setVideoMuted((m) => !m)}
-          aria-label={videoMuted ? 'Unmute background video' : 'Mute background video'}
-          className="absolute bottom-5 right-5 z-20 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-navy-950/75 hover:bg-navy-900 border border-gold-400/40 text-gold-300 text-xs font-bold backdrop-blur-md shadow-lg transition"
-        >
-          {videoMuted ? (
-            <>
-              <VolumeX className="w-4 h-4" /> Sound Off
-            </>
-          ) : (
-            <>
-              <Volume2 className="w-4 h-4" /> Sound On
-            </>
-          )}
-        </button>
+    <div className="bg-cream-50 text-navy-900">
+      {/* HERO: Forest Green, Cream & Citrus with Original Illustrated Van */}
+      <section className="relative bg-navy-900 text-cream-50 overflow-hidden border-b-4 border-gold-400">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-400/15 border border-gold-400/50 text-gold-300 text-xs font-extrabold uppercase tracking-widest">
+                <MapPin className="w-3.5 h-3.5 text-gold-400" />
+                {t('heroBadge')}
+              </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 w-full">
-          <div className="max-w-3xl space-y-6">
-            <div className="animate-fade-up inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold-500/20 border border-gold-400/50 text-gold-300 text-xs font-bold uppercase tracking-[0.2em] backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-gold-400" />
-              LEGEND TRAVELS • Cuddalore, Tamil Nadu
-            </div>
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] tracking-tight">
+                {t('heroTitle1')} <br />
+                <span className="gold-text-shimmer">{t('heroTitle2')}</span>
+              </h1>
 
-            <h1 className="animate-fade-up-delay-1 font-display text-4xl sm:text-6xl lg:text-7xl font-bold leading-[1.08] tracking-tight">
-              Your Journey, <br />
-              <span className="gold-text-shimmer">Our Responsibility</span>
-            </h1>
+              <p className="text-base sm:text-lg text-cream-100/90 max-w-xl leading-relaxed">
+                {t('heroSubtitle')}
+              </p>
 
-            <p className="animate-fade-up-delay-2 text-lg sm:text-xl text-slate-200 max-w-2xl leading-relaxed">
-              Explore Every Destination with Comfort, Safety and Affordable Travel. Clean AC Tourist Vans, Tempo Travellers &amp; Mini Buses starting at{' '}
-              <span className="text-gold-300 font-extrabold">₹{defaultRate}/KM</span>.
-            </p>
-
-            <div className="animate-fade-up-delay-3 flex flex-wrap gap-3 pt-2">
-              <Link
-                to="/book"
-                className="group inline-flex items-center gap-2 px-7 py-4 rounded-xl bg-gradient-to-r from-gold-500 via-gold-400 to-gold-500 hover:brightness-110 text-navy-950 font-extrabold text-sm shadow-2xl shadow-gold-500/30 transition-all hover:scale-[1.03]"
-              >
-                <CalendarCheck className="w-4 h-4" />
-                Book Your Trip
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link
-                to="/calculator"
-                className="inline-flex items-center gap-2 px-6 py-4 rounded-xl bg-white/12 hover:bg-white/22 text-white border border-white/35 font-semibold text-sm backdrop-blur-md transition-all hover:scale-[1.02]"
-              >
-                <Calculator className="w-4 h-4 text-gold-300" />
-                Trip Distance &amp; Fare
-              </Link>
-              <a
-                href={buildWhatsAppUrl({ pickup: 'Cuddalore' })}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg transition-all hover:scale-[1.02]"
-              >
-                <MessageCircle className="w-4 h-4" />
-                WhatsApp
-              </a>
-              <a
-                href={`tel:${BUSINESS_PHONE}`}
-                className="inline-flex items-center gap-2 px-5 py-4 rounded-xl bg-navy-950/75 hover:bg-navy-800 text-gold-300 border border-gold-400/40 font-semibold text-sm backdrop-blur-sm transition-all hover:scale-[1.02]"
-              >
-                <Phone className="w-4 h-4" />
-                {BUSINESS_PHONE}
-              </a>
-            </div>
-
-            <div className="animate-fade-up-delay-3 grid grid-cols-3 gap-3 pt-5 max-w-lg">
-              {[
-                { value: `₹${defaultRate}/KM`, label: 'Base Rental Rate' },
-                { value: '12–21+', label: 'Seater Vehicles' },
-                { value: '24/7', label: 'Booking Support' },
-              ].map((s) => (
-                <div
-                  key={s.label}
-                  className="rounded-2xl bg-navy-950/60 border border-white/15 px-4 py-3 backdrop-blur-md"
-                >
-                  <div className="text-xl sm:text-2xl font-extrabold text-gold-400 leading-none">
-                    {s.value}
-                  </div>
-                  <div className="text-[11px] text-slate-300 mt-1 font-medium">{s.label}</div>
+              {rateSummary?.min_rate_per_km != null && (
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-navy-800 border border-gold-400/40 text-sm font-bold text-gold-300">
+                  Active Fleet Rate: ₹{rateSummary.min_rate_per_km}
+                  {rateSummary.max_rate_per_km !== rateSummary.min_rate_per_km
+                    ? `–₹${rateSummary.max_rate_per_km}`
+                    : ''}
+                  {t('perKm')}
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+              )}
 
-      {/* ROUTE MARQUEE STRIP */}
-      <div className="bg-gold-400 text-navy-950 py-2.5 overflow-hidden border-y border-gold-500/40 shadow-inner">
-        <div className="marquee-track">
-          {[...MARQUEE_ROUTES, ...MARQUEE_ROUTES].map((route, i) => (
-            <Link
-              key={`${route}-${i}`}
-              to={`/calculator?pickup=Cuddalore&destination=${encodeURIComponent(route)}`}
-              className="inline-flex items-center gap-2 mx-5 text-xs sm:text-sm font-extrabold uppercase tracking-wider hover:underline whitespace-nowrap"
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              Cuddalore → {route}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* QUICK TRIP CALCULATOR BAR */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-2">
-        <Reveal>
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-gold-400/35">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-              <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold-600">
-                  Real Road Routing
-                </span>
-                <h2 className="font-display text-2xl font-bold text-navy-900">
-                  Smart Trip Distance &amp; Price Calculator
-                </h2>
-              </div>
-              <span className="px-3 py-1 rounded-full bg-navy-900 text-gold-400 text-xs font-bold">
-                Example: 350 KM × ₹{defaultRate} = {formatINR(350 * defaultRate)}
-              </span>
-            </div>
-
-            <form onSubmit={handleQuickCalc} className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-              <div className="md:col-span-4">
-                <label className="block text-xs font-bold text-navy-900 mb-1.5">
-                  Starting Location
-                </label>
-                <input
-                  type="text"
-                  value={quickPickup}
-                  onChange={(e) => setQuickPickup(e.target.value)}
-                  placeholder="e.g., Cuddalore"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-gold-500 focus:outline-none"
-                />
-              </div>
-              <div className="md:col-span-4">
-                <label className="block text-xs font-bold text-navy-900 mb-1.5">
-                  Destination
-                </label>
-                <input
-                  type="text"
-                  value={quickDest}
-                  onChange={(e) => setQuickDest(e.target.value)}
-                  placeholder="e.g., Sabarimala, Tirupati, Ooty"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-gold-500 focus:outline-none"
-                />
-              </div>
-              <div className="md:col-span-4">
-                <button
-                  type="submit"
-                  className="group w-full flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold text-sm transition shadow-lg h-[46px]"
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Link
+                  to={`/book?category_id=${encodeURIComponent(quickCategory)}`}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gold-400 hover:bg-gold-300 text-navy-950 font-extrabold text-sm shadow-lg transition"
                 >
-                  <Calculator className="w-4 h-4" />
-                  Calculate Estimated Price
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </button>
-              </div>
-            </form>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* 4. ABOUT LEGEND TRAVELS (Featuring Real Uploaded Bus Photo Clearly) */}
-      <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <Reveal className="lg:col-span-6">
-            <div className="relative max-w-[500px] mx-auto">
-              <div className="hidden sm:flex items-center gap-2 absolute -top-4 -left-4 z-20 px-4 py-2 rounded-2xl bg-white text-navy-900 shadow-xl border border-gold-400/50 animate-float-badge">
-                <Award className="w-4 h-4 text-gold-600" />
-                <span className="text-xs font-extrabold tracking-wide">TN-31 • CUDDALORE</span>
-              </div>
-              <div className="rounded-[2rem] overflow-hidden border-2 border-gold-400/70 shadow-2xl bg-white">
-                <img
-                  src={`${import.meta.env.BASE_URL}images/legend-main.jpg`}
-                  alt="LEGEND TRAVELS Official Tourist Vehicle in Cuddalore"
-                  className="w-full h-auto aspect-square object-cover object-center block"
-                />
+                  <CalendarCheck className="w-4 h-4" />
+                  {t('ctaBook')}
+                </Link>
+                <Link
+                  to={`/calculator?category_id=${encodeURIComponent(quickCategory)}`}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-cream-50/10 hover:bg-cream-50/20 text-cream-50 border border-cream-50/35 font-bold text-sm transition"
+                >
+                  <Calculator className="w-4 h-4 text-gold-300" />
+                  {t('ctaCalc')}
+                </Link>
+                <a
+                  href={`tel:${business.phone}`}
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-navy-950 hover:bg-navy-800 text-gold-300 border border-gold-400/40 font-bold text-sm transition"
+                >
+                  <Phone className="w-4 h-4" />
+                  {t('ctaCall')}
+                </a>
+                <a
+                  href={buildWhatsAppUrl({ pickup: business.default_pickup })}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm transition"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  {t('ctaWhatsApp')}
+                </a>
               </div>
             </div>
-          </Reveal>
 
-          <Reveal delay={120} className="lg:col-span-6 space-y-5">
-            <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-600">
-              About LEGEND TRAVELS
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-navy-900 leading-tight">
-              Cuddalore&apos;s Trusted Group Travel Partner
+            <div className="lg:col-span-6 flex justify-center">
+              <div className="w-full max-w-xl rounded-3xl bg-navy-800/70 border-2 border-gold-400/40 p-4 sm:p-6 shadow-2xl">
+                <IllustratedVan className="w-full h-auto" />
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-cream-100/80 border-t border-white/10 pt-3">
+                  <span className="font-bold text-gold-300">{business.name}</span>
+                  <span>{business.service_area}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* QUICK FARE ESTIMATE + TRACKING BAR */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <form
+            onSubmit={handleQuickCalc}
+            className="lg:col-span-8 bg-white rounded-2xl p-5 shadow-xl border border-cream-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+          >
+            <div className="sm:col-span-4">
+              <label htmlFor="quick-pickup" className="block text-xs font-bold text-navy-900 mb-1">
+                {t('pickup')}
+              </label>
+              <input
+                id="quick-pickup"
+                type="text"
+                value={quickPickup}
+                onChange={(e) => setQuickPickup(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-navy-900/20 text-sm bg-cream-50"
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <label htmlFor="quick-dest" className="block text-xs font-bold text-navy-900 mb-1">
+                {t('destination')}
+              </label>
+              <input
+                id="quick-dest"
+                type="text"
+                value={quickDest}
+                onChange={(e) => setQuickDest(e.target.value)}
+                placeholder="Sabarimala"
+                className="w-full px-3 py-2.5 rounded-xl border border-navy-900/20 text-sm bg-cream-50"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="quick-cat" className="block text-xs font-bold text-navy-900 mb-1">
+                Vehicle
+              </label>
+              <select
+                id="quick-cat"
+                value={quickCategory}
+                onChange={(e) => setQuickCategory(e.target.value)}
+                className="w-full px-2 py-2.5 rounded-xl border border-navy-900/20 text-sm bg-cream-50"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.seating_capacity}-Seat
+                  </option>
+                ))}
+                {categories.length === 0 && <option value="mini21">21-Seat</option>}
+              </select>
+            </div>
+            <div className="sm:col-span-3">
+              <button
+                type="submit"
+                className="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-gold-400 font-extrabold text-sm inline-flex items-center justify-center gap-1.5"
+              >
+                <Calculator className="w-4 h-4" />
+                {t('ctaCalc')}
+              </button>
+            </div>
+          </form>
+
+          <form
+            onSubmit={handleQuickTrack}
+            className="lg:col-span-4 bg-navy-900 text-cream-50 rounded-2xl p-5 shadow-xl flex flex-col justify-between gap-2"
+          >
+            <label htmlFor="quick-track" className="text-xs font-extrabold uppercase tracking-wider text-gold-300">
+              {t('trackTitle')}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="quick-track"
+                type="text"
+                value={trackRef}
+                onChange={(e) => setTrackRef(e.target.value.toUpperCase())}
+                placeholder="LT-XXXXXXXXXX"
+                className="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-white/20 text-sm text-cream-50 placeholder:text-cream-100/40"
+              />
+              <button
+                type="submit"
+                aria-label="Track booking reference"
+                className="px-4 py-2 rounded-xl bg-gold-400 hover:bg-gold-300 text-navy-950 font-extrabold text-sm inline-flex items-center gap-1"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[11px] text-cream-100/65">{t('statusNote')}</p>
+          </form>
+        </div>
+      </section>
+
+      {/* ACTIVE FLEET (Stable IDs: van12, tempo17, mini21) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+          <div>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-navy-900">
+              {t('fleetTitle')}
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-              Based in <strong>Cuddalore, Tamil Nadu</strong>, <strong>LEGEND TRAVELS</strong> provides reliable, well-maintained tourist vans, tempo travellers, and mini buses for family vacations, Sabarimala &amp; Tirupati pilgrimages, weddings, and corporate outings across South India.
-            </p>
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-              We believe in transparent <strong>₹{defaultRate}/km</strong> pricing, punctual pickups, and safe driving — so every group can travel together with complete peace of mind.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              {[
-                'Transparent ₹16/km base rate',
-                'Experienced highway & hill drivers',
-                'Clean & well-maintained vehicles',
-                '24/7 direct phone & WhatsApp support',
-              ].map((item) => (
-                <div key={item} className="flex items-center gap-2.5 text-sm font-semibold text-navy-900">
-                  <CheckCircle2 className="w-5 h-5 text-gold-600 shrink-0" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="pt-3 flex flex-wrap gap-3">
-              <Link
-                to="/vehicles"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold text-sm transition shadow"
-              >
-                Explore Our Fleet <ArrowRight className="w-4 h-4" />
-              </Link>
-              <a
-                href={`tel:${BUSINESS_PHONE}`}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-navy-900/25 hover:bg-slate-100 text-navy-900 font-bold text-sm transition"
-              >
-                <Phone className="w-4 h-4" /> Call {BUSINESS_PHONE}
-              </a>
-            </div>
-          </Reveal>
+            <p className="text-sm text-navy-700 mt-1">{t('fleetSub')}</p>
+          </div>
+          <Link
+            to="/vehicles"
+            className="inline-flex items-center gap-1.5 text-sm font-extrabold text-navy-900 hover:underline"
+          >
+            View Details <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
-      </section>
 
-      {/* 5. OUR VEHICLES (3 Featured Professional Cards) */}
-      <section className="bg-slate-100 py-16 border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-              <div>
-                <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-600">
-                  Our Vehicles
-                </span>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold text-navy-900 mt-1">
-                  Vehicles For Every Group Size
-                </h2>
-              </div>
-              <Link
-                to="/vehicles"
-                className="group inline-flex items-center gap-1.5 text-sm font-bold text-navy-900 hover:text-gold-600 transition"
-              >
-                View Full Fleet
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-            </div>
-          </Reveal>
-
+        {loadingFleet ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {displayedFleet.map((v, idx) => (
-              <Reveal key={v.id} delay={idx * 90}>
-                <div className="card-lift group bg-white rounded-3xl overflow-hidden border border-slate-200 hover:border-gold-400/70 shadow-sm hover:shadow-2xl flex flex-col h-full">
-                  <div className="relative h-64 overflow-hidden bg-navy-950">
-                    <SmartImage
-                      src={resolveImageUrl(v.image)}
-                      alt={v.vehicle_name}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-navy-950/60 via-transparent to-transparent pointer-events-none" />
-                    <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-navy-950/90 text-gold-300 text-xs font-bold border border-gold-400/30">
-                      {v.seating_capacity}-Seater
-                    </span>
-                    <span className="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-gold-400 text-navy-950 text-sm font-extrabold shadow">
-                      ₹{v.rate_per_km}/km
-                    </span>
-                  </div>
-
-                  <div className="p-6 flex-1 flex flex-col">
-                    <h3 className="font-bold text-xl text-navy-900">{v.vehicle_name}</h3>
-                    <div className="flex items-center gap-3 text-xs font-semibold text-slate-500 mt-2">
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-gold-600" /> {v.seating_capacity} Seats
-                      </span>
-                      <span>•</span>
-                      <span>{v.ac_type}</span>
-                      <span>•</span>
-                      <span className="text-emerald-700">{v.availability}</span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-3 flex-1 leading-relaxed">
-                      {v.description}
-                    </p>
-                    <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 gap-2.5">
-                      <Link
-                        to={String(v.id).startsWith('fallback') ? '/calculator' : `/calculator?vehicle_id=${v.id}`}
-                        className="text-center py-2.5 rounded-xl border border-navy-900/20 text-navy-900 hover:bg-navy-900/5 text-xs font-bold transition"
-                      >
-                        Calculate Fare
-                      </Link>
-                      <Link
-                        to={`/book?vehicle_type=${encodeURIComponent(v.vehicle_type)}`}
-                        className="text-center py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-gold-400 text-xs font-bold transition shadow"
-                      >
-                        Book Now
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </Reveal>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-72 bg-cream-200 rounded-2xl animate-pulse" />
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* 6. WHY CHOOSE US (Scenic Background + Dark Overlay) */}
-      <section className="relative py-20 text-white overflow-hidden bg-navy-950">
-        <SmartImage
-          src={SERVICES_SCENIC_BG}
-          alt="Open scenic highway road for travel services"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-35"
-        />
-        <div className="absolute inset-0 bg-navy-950/75" />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-400">
-                Why Choose Us
-              </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold mt-1">
-                Travel With Confidence Every Kilometre
-              </h2>
-            </div>
-          </Reveal>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[
-              {
-                icon: ShieldCheck,
-                title: 'Safety First',
-                desc: 'Experienced chauffeurs trained for highways, ghat roads, and long pilgrimage routes.',
-              },
-              {
-                icon: Star,
-                title: `₹${defaultRate}/KM Clear Rates`,
-                desc: 'Honest distance-based estimation with tolls, parking, and driver allowance clearly explained.',
-              },
-              {
-                icon: Clock,
-                title: 'On-Time Pickup',
-                desc: 'Punctual departures from your doorstep in Cuddalore and surrounding areas.',
-              },
-              {
-                icon: Phone,
-                title: '24/7 Support',
-                desc: `Reach our team anytime by phone or WhatsApp on ${BUSINESS_PHONE}.`,
-              },
-            ].map((item, idx) => (
-              <Reveal key={item.title} delay={idx * 80}>
-                <div className="card-lift rounded-2xl bg-white/10 border border-white/15 hover:border-gold-400/60 p-6 backdrop-blur-md h-full">
-                  <div className="w-12 h-12 rounded-xl bg-gold-400 text-navy-950 flex items-center justify-center mb-4 shadow-lg">
-                    <item.icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-bold text-lg text-white">{item.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-200 mt-2 leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. POPULAR TOURIST DESTINATIONS (Distinct High-Res Photos) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <Reveal>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-600">
-                Top Routes From Cuddalore
-              </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-navy-900 mt-1">
-                Popular Tourist Destinations
-              </h2>
-            </div>
-            <Link
-              to="/destinations"
-              className="group inline-flex items-center gap-1.5 text-sm font-bold text-navy-900 hover:text-gold-600 transition"
+        ) : categories.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-white border border-cream-200 text-center space-y-3">
+            <p className="text-navy-900 font-semibold">{t('emptyFleet')}</p>
+            <a
+              href={`tel:${business.phone}`}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-navy-900 text-gold-400 font-bold text-sm"
             >
-              Explore All Routes
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
+              <Phone className="w-4 h-4" /> {business.phone}
+            </a>
           </div>
-        </Reveal>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {displayedDestinations.map((d, idx) => (
-            <Reveal key={d.id} delay={idx * 45}>
-              <Link
-                to={`/calculator?pickup=Cuddalore&destination=${encodeURIComponent(d.destination_name)}`}
-                className="card-lift group relative rounded-2xl overflow-hidden bg-navy-950 h-52 shadow-sm hover:shadow-xl block"
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {categories.map((cat) => (
+              <article
+                key={cat.id}
+                data-category-id={cat.id}
+                className="card-lift bg-white rounded-3xl overflow-hidden border border-cream-200 shadow-sm hover:shadow-xl flex flex-col"
               >
-                <SmartImage
-                  src={getDestinationImage(d.destination_name)}
-                  alt={`${d.destination_name} tourist destination`}
-                  className="w-full h-full object-cover object-center group-hover:scale-110 transition duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-navy-950 via-navy-950/35 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between">
-                  <div>
-                    <div className="text-[10px] font-bold text-gold-300 uppercase tracking-wider">
-                      Cuddalore →
-                    </div>
-                    <div className="text-lg font-bold text-white leading-tight">
-                      {d.destination_name}
-                    </div>
-                    <div className="text-[11px] text-slate-300 mt-0.5">{d.state}</div>
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-gold-400 text-navy-950 flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all">
-                    <ArrowRight className="w-4 h-4" />
-                  </div>
+                <div className="relative h-56 bg-navy-950">
+                  <img
+                    src={`${import.meta.env.BASE_URL}${String(cat.image || 'images/legend-main.jpg').replace(/^\/+/, '')}`}
+                    alt={lang === 'ta' ? cat.name_ta : cat.name_en}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-navy-950/90 text-gold-400 text-xs font-extrabold">
+                    ID: {cat.id}
+                  </span>
+                  <span className="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-gold-400 text-navy-950 text-sm font-extrabold">
+                    ₹{cat.rate_per_km}{t('perKm')}
+                  </span>
                 </div>
-              </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* 8. HOW BOOKING WORKS */}
-      <section className="bg-navy-950 text-white py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-400">
-                Simple Process
-              </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold mt-1">
-                How Booking Works
-              </h2>
-            </div>
-          </Reveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                step: '01',
-                icon: Navigation,
-                title: 'Enter Pickup & Destination',
-                desc: 'Use our trip calculator to get real road distance and travel time automatically.',
-              },
-              {
-                step: '02',
-                icon: Calculator,
-                title: 'Review ₹16/KM Estimate',
-                desc: 'Pick your 12, 17, or 21-seater vehicle and compare one-way vs round-trip fares.',
-              },
-              {
-                step: '03',
-                icon: CalendarCheck,
-                title: 'Confirm & Travel Safely',
-                desc: 'Submit your booking to receive a reference number and confirm via call or WhatsApp.',
-              },
-            ].map((item, idx) => (
-              <Reveal key={item.step} delay={idx * 100}>
-                <div className="card-lift rounded-3xl bg-white/5 border border-gold-400/20 hover:border-gold-400/60 p-7 h-full">
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="w-12 h-12 rounded-2xl bg-gold-400 text-navy-950 flex items-center justify-center shadow-lg">
-                      <item.icon className="w-6 h-6" />
-                    </div>
-                    <span className="font-display text-4xl font-bold text-gold-400/30">
-                      {item.step}
+                <div className="p-5 flex-1 flex flex-col">
+                  <h3 className="font-bold text-xl text-navy-900">
+                    {lang === 'ta' ? cat.name_ta : cat.name_en}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-navy-700 mt-2">
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-gold-600" />
+                      {cat.seating_capacity} {t('seats')}
                     </span>
+                    <span>•</span>
+                    <span>{cat.ac_type}</span>
+                    {typeof cat.physical_fleet_count === 'number' && (
+                      <>
+                        <span>•</span>
+                        <span>{cat.physical_fleet_count} unit(s) configured</span>
+                      </>
+                    )}
                   </div>
-                  <h3 className="font-bold text-lg text-white">{item.title}</h3>
-                  <p className="text-sm text-slate-300 mt-2 leading-relaxed">{item.desc}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 9. CUSTOMER TESTIMONIALS */}
-      <section className="bg-slate-100 py-16 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="text-xs font-extrabold uppercase tracking-[0.22em] text-gold-600">
-                Customer Reviews
-              </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-navy-900 mt-1">
-                What Our Travellers Say
-              </h2>
-            </div>
-          </Reveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t, idx) => (
-              <Reveal key={t.name} delay={idx * 90}>
-                <div className="card-lift bg-white rounded-3xl p-7 border border-slate-200 shadow-sm hover:shadow-xl flex flex-col h-full">
-                  <Quote className="w-8 h-8 text-gold-400 mb-3" />
-                  <p className="text-sm text-slate-600 leading-relaxed flex-1">
-                    &ldquo;{t.text}&rdquo;
+                  <p className="text-xs sm:text-sm text-navy-700/80 mt-3 flex-1 leading-relaxed">
+                    {lang === 'ta' ? cat.description_ta : cat.description_en}
                   </p>
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div>
-                      <div className="font-bold text-navy-900 text-sm">{t.name}</div>
-                      <div className="text-xs text-slate-500">{t.route}</div>
-                    </div>
-                    <div className="flex gap-0.5">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <Star key={n} className="w-3.5 h-3.5 text-gold-500 fill-gold-500" />
-                      ))}
-                    </div>
+                  <div className="mt-4 pt-4 border-t border-cream-200 grid grid-cols-2 gap-2.5">
+                    <Link
+                      to={`/calculator?category_id=${encodeURIComponent(cat.id)}`}
+                      className="text-center py-2.5 rounded-xl border border-navy-900/20 text-navy-900 hover:bg-cream-100 text-xs font-bold"
+                    >
+                      {t('ctaCalc')}
+                    </Link>
+                    <Link
+                      to={`/book?category_id=${encodeURIComponent(cat.id)}`}
+                      className="text-center py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-gold-400 text-xs font-extrabold"
+                    >
+                      {t('ctaBook')}
+                    </Link>
                   </div>
                 </div>
-              </Reveal>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ROUTE SHORTCUTS */}
+      <section className="bg-cream-100 border-y border-cream-200 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-navy-900 mb-5">
+            {t('routesTitle')}
+          </h2>
+          <div className="flex flex-wrap gap-2.5">
+            {ROUTE_SHORTCUTS.map((dest) => (
+              <Link
+                key={dest}
+                to={`/calculator?pickup=${encodeURIComponent(business.default_pickup || 'Cuddalore')}&destination=${encodeURIComponent(dest)}&category_id=${encodeURIComponent(quickCategory)}`}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white hover:bg-navy-900 hover:text-gold-400 border border-cream-200 text-sm font-bold text-navy-900 transition shadow-sm"
+              >
+                <MapPin className="w-3.5 h-3.5 text-gold-600" />
+                {business.default_pickup || 'Cuddalore'} → {dest}
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 10. CONTACT SECTION & GOOGLE MAPS */}
+      {/* HONEST PROCESS NOTE (No invented reviews or fake live availability!) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="rounded-3xl bg-navy-900 text-cream-50 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-gold-400/30">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gold-400 text-navy-950 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-display text-xl font-bold text-gold-300">
+                Enquiry First. Operator-Confirmed Availability.
+              </h3>
+              <p className="text-sm text-cream-100/80 mt-1 max-w-2xl">
+                Submitting an enquiry records a <strong>Pending</strong> request with a private reference number. Physical vehicle confirmation, final quotation, tolls, parking, and driver allowance are confirmed directly by our Cuddalore operator.
+              </p>
+            </div>
+          </div>
+          <Link
+            to={`/book?category_id=${encodeURIComponent(quickCategory)}`}
+            className="px-6 py-3 rounded-xl bg-gold-400 hover:bg-gold-300 text-navy-950 font-extrabold text-sm whitespace-nowrap"
+          >
+            {t('ctaBook')}
+          </Link>
+        </div>
+      </section>
+
+      {/* CONTACT & MAP */}
       <ContactSection compact />
     </div>
   );

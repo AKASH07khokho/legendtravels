@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 import jwt
-from flask import current_app, jsonify, request, g
-from werkzeug.security import generate_password_hash, check_password_hash
+from flask import current_app, g, jsonify, request
+from werkzeug.security import check_password_hash, generate_password_hash
 from models import AdminUser, User
 
 
@@ -49,10 +49,9 @@ def get_optional_customer() -> User | None:
     if not payload or payload.get("role") != "customer":
         return None
     try:
-        user_id = int(payload["sub"])
+        return User.query.get(int(payload["sub"]))
     except (KeyError, ValueError, TypeError):
         return None
-    return User.query.get(user_id)
 
 
 def require_customer(fn):
@@ -74,18 +73,32 @@ def require_customer(fn):
 
 
 def require_admin(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        token = _extract_bearer_token()
-        if not token:
-            return jsonify({"success": False, "error": "Admin authentication required."}), 401
-        payload = decode_token(token)
-        if not payload or payload.get("role") != "admin":
-            return jsonify({"success": False, "error": "Admin access denied or session expired."}), 403
-        admin = AdminUser.query.get(int(payload["sub"]))
-        if not admin:
-            return jsonify({"success": False, "error": "Admin account not found."}), 401
-        g.current_admin = admin
-        return fn(*args, **kwargs)
+    """Any authenticated active operator account (owner, dispatcher, viewer)."""
+    return require_roles("owner", "dispatcher", "viewer")(fn)
 
-    return wrapper
+
+def require_roles(*allowed_roles):
+    """Server-enforced RBAC decorator for operator endpoints."""
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            token = _extract_bearer_token()
+            if not token:
+                return jsonify({"success": False, "error": "Operator authentication required."}), 401
+            payload = decode_token(token)
+            if not payload or payload.get("role") != "admin":
+                return jsonify({"success": False, "error": "Operator access denied or session expired."}), 403
+            admin = AdminUser.query.get(int(payload["sub"]))
+            if not admin or not admin.is_active:
+                return jsonify({"success": False, "error": "Operator account inactive or not found."}), 401
+            if admin.role not in allowed_roles:
+                return jsonify({
+                    "success": False,
+                    "error": f"Forbidden: requires role {', '.join(allowed_roles)}. Your role is '{admin.role}'.",
+                }), 403
+            g.current_admin = admin
+            return fn(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
