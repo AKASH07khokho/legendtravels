@@ -56,7 +56,7 @@ const FEATURED_FALLBACK_FLEET = [
   },
   {
     id: 'fallback-17',
-    vehicle_name: '17-Seater Tourist Van',
+    vehicle_name: 'LEGEND TRAVELS 17 Seater AC',
     vehicle_type: '17 Seater Tempo Traveller',
     seating_capacity: 17,
     ac_type: 'AC',
@@ -67,7 +67,7 @@ const FEATURED_FALLBACK_FLEET = [
   },
   {
     id: 'fallback-21',
-    vehicle_name: '21-Seater Mini Bus',
+    vehicle_name: 'LEGEND TRAVELS 21 Seater AC',
     vehicle_type: '21 Seater Tempo Traveller',
     seating_capacity: 21,
     ac_type: 'AC',
