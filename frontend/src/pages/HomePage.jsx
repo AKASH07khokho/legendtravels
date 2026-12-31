@@ -61,6 +61,7 @@ const FEATURED_FALLBACK_FLEET = [
     seating_capacity: 17,
     ac_type: 'AC',
     rate_per_km: 16,
+    image: '/images/legend-main.jpg',
     availability: 'Available',
     description:
       'Our most requested vehicle for Sabarimala, Tirupati, Rameswaram, and hill-station group tours.',
@@ -72,6 +73,7 @@ const FEATURED_FALLBACK_FLEET = [
     seating_capacity: 21,
     ac_type: 'AC',
     rate_per_km: 16,
+    image: '/images/legend-main.jpg',
     availability: 'Available',
     description:
       'Spacious executive seating built for wedding guests, extended family trips, and South India temple circuits.',
